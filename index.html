@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aircraft Asset Quick Calc — Lease vs Buy in 15 Seconds</title>
+<meta name="description" content="A zero-login lease-vs-buy decision tool for airline fleet and aircraft asset managers. NPV, monthly equivalent cost, breakeven rent and residual sensitivity.">
+<style>
+:root{--ink:#0b1f35;--muted:#5b6b7d;--sky:#0e7cc4;--sky2:#35b6e9;--gold:#f2b33d;--bg:#eef4f9;--card:#fff;--line:#d7e3ee;--good:#0a7d4f;--bad:#b42318;--radius:16px}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:linear-gradient(180deg,#071a2e 0,#0b2c4a 340px,var(--bg) 340px)}
+a{color:var(--sky)} .wrap{max-width:1180px;margin:0 auto;padding:0 18px 56px}
+header{color:#fff;padding:34px 0 26px}.eyebrow{letter-spacing:.16em;text-transform:uppercase;font-size:12px;color:#9fd8f5;font-weight:700}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.05;margin:10px 0 10px;max-width:820px}h1 .accent{color:var(--gold)}
+.sub{color:#cfe6f5;font-size:17px;max-width:760px;line-height:1.55;margin:0}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}.badge{border:1px solid #ffffff44;color:#eaf6ff;border-radius:999px;padding:6px 12px;font-size:13px;background:#ffffff14}
+.grid{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 10px 30px #0b1f3514}
+.card h2{margin:0 0 4px;font-size:19px}.hint{color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 14px}
+.presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.preset{border:1.5px solid var(--line);background:#f7fbfe;border-radius:12px;padding:10px 8px;cursor:pointer;text-align:center;font:inherit}
+.preset b{display:block;font-size:14px}.preset span{font-size:11.5px;color:var(--muted);line-height:1.35;display:block;margin-top:3px}
+.preset[aria-pressed=true]{border-color:var(--sky);background:#e8f4fc;box-shadow:inset 0 0 0 1px var(--sky)}
+.field{margin-bottom:12px}.field label{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600;margin-bottom:5px}
+.field label output{color:var(--sky);font-variant-numeric:tabular-nums}
+.field input[type=number]{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-size:15px;background:#fbfdff}
+.field input[type=range]{width:100%;accent-color:var(--sky)}
+.field .note{font-size:11.5px;color:var(--muted);margin-top:3px}
+.field.invalid input[type=number]{border-color:var(--bad);background:#fff5f4}
+.err{display:none;background:#fff1f0;border:1px solid #f3b8b2;color:var(--bad);border-radius:10px;padding:10px 12px;font-size:13.5px;margin-bottom:12px}
+.err.show{display:block}
+details{border-top:1px dashed var(--line);padding-top:12px;margin-top:4px}summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--sky);margin-bottom:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button.btn{font:inherit;font-weight:700;border-radius:10px;padding:10px 16px;cursor:pointer;border:1.5px solid var(--sky)}
+.btn.primary{background:var(--sky);color:#fff}.btn.ghost{background:#fff;color:var(--sky)}
+.verdict{border-radius:var(--radius);padding:20px;color:#fff;background:linear-gradient(120deg,#075e96,#0e7cc4 60%,#1d9bd6);box-shadow:0 12px 30px #0e7cc433;margin-bottom:18px}
+.verdict .k{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#bfe7fa;font-weight:700}
+.verdict .big{font-size:clamp(22px,3.4vw,32px);font-weight:800;line-height:1.2;margin:6px 0}
+.verdict p{margin:0;color:#e3f3fd;line-height:1.55;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}@media(max-width:640px){.kpis{grid-template-columns:1fr}.two{grid-template-columns:1fr}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;position:relative}
+.kpi.win{border-color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+.kpi .tag{position:absolute;top:12px;right:12px;background:var(--good);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;display:none}
+.kpi.win .tag{display:block}
+.kpi h3{margin:0 0 8px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .npv{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi .row{display:flex;justify-content:space-between;font-size:13.5px;color:var(--muted);margin-top:8px;font-variant-numeric:tabular-nums}
+.kpi .row b{color:var(--ink)}
+.stack{display:grid;gap:18px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+td.win{color:var(--good);font-weight:800}
+.scroll{overflow-x:auto}
+.notes li{margin-bottom:9px;line-height:1.6;font-size:14.5px}.notes{padding-left:20px;margin:8px 0}
+.formula{background:#0b1f35;color:#d9efff;border-radius:12px;padding:14px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.7;overflow-x:auto;white-space:pre}
+.ship{border-left:3px solid var(--gold);padding-left:14px}.ship p{margin:0 0 8px;line-height:1.6;font-size:14.5px}
+.ai{border:1.5px dashed #b9d4e8;background:#f4faff}
+footer{color:var(--muted);font-size:13px;line-height:1.6;margin-top:22px}
+.sharemsg{font-size:13px;color:var(--good);font-weight:700;align-self:center}
+svg text{font-family:inherit}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="eyebrow">✈ Aircraft Asset Quick Calc · Merry Shipmas OPEN BUILD</div>
+  <h1>Lease or buy the aircraft?<br><span class="accent">Answer in 15 seconds.</span></h1>
+  <p class="sub">A zero-login decision tool for airline fleet &amp; asset managers. A sample narrowbody is already loaded — read the verdict, then drag one slider and watch the breakeven rent move.</p>
+  <div class="badges"><span class="badge">No sign-up</span><span class="badge">Works offline</span><span class="badge">Shareable link</span><span class="badge">Illustrative assumptions, clearly labelled</span></div>
+</header>
+
+<div class="grid">
+  <!-- ============ INPUTS ============ -->
+  <section class="card" aria-label="Inputs">
+    <h2>1 · Your aircraft &amp; deal</h2>
+    <p class="hint">Presets are <b>illustrative reference values</b> for a mid-life aircraft of each class — not market quotes. Replace them with your own deal terms.</p>
+    <div class="presets" role="group" aria-label="Aircraft category presets">
+      <button class="preset" id="preset-narrowbody" aria-pressed="true"><b>Narrowbody</b><span>A320neo / 737 MAX class<br>~$55M · $450k/mo</span></button>
+      <button class="preset" id="preset-widebody" aria-pressed="false"><b>Widebody</b><span>A350 / 787 class<br>~$160M · $1.25M/mo</span></button>
+      <button class="preset" id="preset-regional" aria-pressed="false"><b>Regional</b><span>E195-E2 / A220 class<br>~$28M · $250k/mo</span></button>
+    </div>
+    <div class="err" id="errbox" role="alert"></div>
+    <div id="fields"></div>
+    <details>
+      <summary>Advanced assumptions (financing, tax, maintenance)</summary>
+      <div id="advfields"></div>
+      <p class="hint">Maintenance = monthly reserve + per-flight-hour rate × annual hours, charged identically in every scenario (as in the source model), so it mostly cancels out of the lease-vs-buy gap — it still moves absolute NPV.</p>
+    </details>
+    <div class="btnrow">
+      <button class="btn primary" id="btn-sample" type="button">↺ Try the sample</button>
+      <button class="btn ghost" id="btn-reset" type="button">Reset</button>
+      <button class="btn ghost" id="btn-share" type="button">🔗 Copy share link</button>
+      <span class="sharemsg" id="sharemsg" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <div>
+    <section class="verdict" aria-live="polite">
+      <div class="k">Verdict — lowest discounted cost wins</div>
+      <div class="big" id="verdict-big">—</div>
+      <p id="verdict-detail">—</p>
+    </section>
+
+    <section class="kpis" id="kpis" aria-label="Scenario comparison"></section>
+
+    <div class="stack">
+      <section class="card">
+        <h2>2 · Where the money goes</h2>
+        <p class="hint">Discounted cost (NPV) by scenario, and the year-by-year net cash cost. The purchase scenarios spike at year 0 (price / down payment) and dip at the end (residual sale).</p>
+        <div id="chart-bars"></div>
+        <div id="chart-lines" style="margin-top:10px"></div>
+      </section>
+
+      <section class="card">
+        <h2>3 · Residual-value sensitivity</h2>
+        <p class="hint">What if the aircraft is worth more — or less — than you assumed at the end of the term? Lease cost doesn't move (the lessor carries residual risk); ownership does. The bold cell is the cheapest option in that row.</p>
+        <div class="scroll"><table id="sens-table"></table></div>
+      </section>
+
+      <section class="card">
+        <h2>How to read this number</h2>
+        <ul class="notes">
+          <li><b>NPV here is a cost, not a profit.</b> Lower is cheaper. It is the present value of every net cash outflow (rent, debt service, maintenance, minus tax shields and the final residual sale), discounted at your cost of capital.</li>
+          <li><b>Monthly equivalent cost</b> spreads that NPV evenly over the term (EAC ÷ 12). Compare it directly with a lease quote: if a lessor offers rent below the ownership monthly equivalent, leasing is cheaper on these assumptions.</li>
+          <li><b>Breakeven monthly lease rate</b> is the rent at which leasing and buying cost exactly the same. Quote below it → lease; above it → buy. The gap between the quote and breakeven is your negotiating headroom.</li>
+          <li><b>Residual value is the swing factor for ownership.</b> A 10-point residual miss moves buy NPV by millions (see the table) and moves lease NPV by zero. That risk transfer is what part of the rent pays for.</li>
+          <li><b>Age matters through the residual, not the formula.</b> An older aircraft at entry usually means a lower price <i>and</i> a lower end-of-term residual %. Set both; the model does not invent a depreciation curve for you.</li>
+          <li><b>What this model deliberately leaves out:</b> return conditions &amp; maintenance-reserve settlements, engine overhaul timing, financing fees, tax jurisdiction specifics, FX, inflation, and revenue. Use it to frame the decision and find the breakeven — then underwrite the real deal.</li>
+        </ul>
+        <div class="formula">NPV        = Σ net_cost(year) / (1 + discount)^year
+EAC        = NPV / annuity_factor(discount, term)
+Monthly eq = EAC / 12
+Breakeven rent solves:  NPV_lease(rent) = NPV_buy
+  rent_pv_factor = (1 − tax) × 12 × annuity_factor(discount, term)</div>
+      </section>
+
+      <section class="card ai">
+        <h2>AI analyst note <span style="color:var(--muted);font-size:13px">(coming in v2)</span></h2>
+        <p class="hint" style="margin:0">A future version will ask an LLM to explain <i>your</i> scenario in plain language — which assumption drives the verdict and what to negotiate first. It is intentionally not wired up yet: this page makes no network calls, holds no API keys, and shows no placeholder metrics. The calculator above is complete without it.</p>
+      </section>
+
+      <section class="card">
+        <h2>Ship log</h2>
+        <div class="ship">
+          <p><b>v1 — Dec 19, 2026 (Merry Shipmas week).</b> Built and shipped during the event window: three aircraft-class presets, live lease / financed-buy / cash-buy NPV, monthly equivalent cost, breakeven rent, residual sensitivity, shareable URL state, fully offline single file. Formulas ported from a tested Python model (12 unit tests) and re-verified in JS against its example output.</p>
+          <p><b>Next:</b> AI analyst note (v2), maintenance-reserve settlement at lease return, monthly cash-flow timing.</p>
+        </div>
+        <h2 style="margin-top:18px">What I learned</h2>
+        <p style="line-height:1.65;font-size:14.5px;margin:6px 0 0">The hardest part wasn't the finance — it was honesty about scope. A lease-vs-buy model can absorb endless realism (tax codes, overhaul reserves, return conditions), but a fleet manager's first question is always just: <i>“At what rent does this flip?”</i> Shipping the breakeven, clearly labelled assumptions, and a sensitivity table beats a black box with more inputs. I also learned that porting a tested model and pinning the web version to its example numbers catches sign errors that eyeballing never would.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Aircraft Asset Quick Calc · Built for NERDCONF Merry Shipmas OPEN BUILD · All preset values are illustrative reference figures, not market quotes, valuations, or tax/accounting advice. Annual end-of-year cash flows; simplified straight-line depreciation and tax shields. Your inputs never leave this page — sharing encodes them in the URL only.
+</footer>
+</div>
+
+<script>
+"use strict";
+/* ===== Core model — faithful port of lease_calc.py (Pi project, 12 unit tests) ===== */
+function annuityFactor(rate, years){ return rate===0 ? years : (1-Math.pow(1+rate,-years))/rate; }
+function annualLoanPayment(principal, rate, years){
+  if(principal===0) return 0;
+  if(rate===0) return principal/years;
+  return principal*rate/(1-Math.pow(1+rate,-years));
+}
+function loanBalance(principal, rate, years, elapsed){
+  if(elapsed>=years) return 0;
+  var p=annualLoanPayment(principal,rate,years);
+  if(rate===0) return Math.max(0, principal-p*elapsed);
+  var g=Math.pow(1+rate,elapsed);
+  return Math.max(0, principal*g - p*((g-1)/rate));
+}
+function makeScenario(name, rows, rate, years){
+  var npv=0; rows.forEach(function(r){ npv += r.net_cost/Math.pow(1+rate,r.year); });
+  return {name:name, cashflows:rows, npv:npv, eac:npv/annuityFactor(rate,years)};
+}
+/* a: price, monthlyRent, termYears, residualRate, discountRate, financeRate,
+      financeYears, downPaymentRate, taxRate, depreciationYears,
+      maintenanceMonthly, maintenancePerHour, annualFlightHours */
+function calculate(a){
+  var years=a.termYears;
+  var maintenance=a.maintenanceMonthly*12 + a.maintenancePerHour*a.annualFlightHours;
+  var annualDep=a.price*(1-a.residualRate)/a.depreciationYears;
+  var annualRent=a.monthlyRent*12;
+  var principal=a.price*(1-a.downPaymentRate);
+  var payment=annualLoanPayment(principal,a.financeRate,a.financeYears);
+  var out={};
+  var rows=[{year:0,net_cost:0}];
+  for(var y=1;y<=years;y++){
+    var tax=-(annualRent+maintenance)*a.taxRate;
+    rows.push({year:y,net_cost:annualRent+maintenance+tax});
+  }
+  out.operating_lease=makeScenario("Operating lease",rows,a.discountRate,years);
+  [["financed_purchase","Financed purchase",true],["direct_purchase","Direct purchase",false]].forEach(function(cfg){
+    var key=cfg[0],name=cfg[1],fin=cfg[2];
+    var r=[{year:0,net_cost: fin ? a.price*a.downPaymentRate : a.price}];
+    for(var y=1;y<=years;y++){
+      var interest=0,debt=0,balloon=0;
+      if(fin){
+        var opening=loanBalance(principal,a.financeRate,a.financeYears,y-1);
+        interest=Math.min(opening,opening*a.financeRate);
+        debt=Math.min(payment,opening+interest);
+        if(y===years && years<a.financeYears) balloon=loanBalance(principal,a.financeRate,a.financeYears,years);
+      }
+      var dep = y<=a.depreciationYears
+        ? Math.min(annualDep, Math.max(0, a.price*(1-a.residualRate)-annualDep*(y-1))) : 0;
+      var tax=-(maintenance+dep+interest)*a.taxRate;
+      var disposal=0;
+      if(y===years){
+        var sale=a.price*a.residualRate;
+        var book=Math.max(0, a.price-annualDep*Math.min(years,a.depreciationYears));
+        disposal=-sale+(sale-book)*a.taxRate+balloon;
+      }
+      r.push({year:y,net_cost:debt+maintenance+tax+disposal});
+    }
+    out[key]=makeScenario(name,r,a.discountRate,years);
+  });
+  return out;
+}
+function breakEvenRents(a){
+  var zero=calculate(Object.assign({},a,{monthlyRent:0})).operating_lease.npv;
+  var factor=(1-a.taxRate)*12*annuityFactor(a.discountRate,a.termYears);
+  var own=calculate(a);
+  if(factor===0) return {financed_purchase:Infinity,direct_purchase:Infinity};
+  return {
+    financed_purchase:(own.financed_purchase.npv-zero)/factor,
+    direct_purchase:(own.direct_purchase.npv-zero)/factor
+  };
+}
+if(typeof module!=="undefined" && module.exports){
+  module.exports={annuityFactor:annuityFactor,annualLoanPayment:annualLoanPayment,loanBalance:loanBalance,calculate:calculate,breakEvenRents:breakEvenRents};
+}
+
+/* ===== UI (browser only) ===== */
+if(typeof document!=="undefined"){
+var PRESETS={
+  narrowbody:{label:"Narrowbody",age:5, price:55000000, monthlyRent:450000, termYears:12, residualRate:45, discountRate:8,  maintenanceMonthly:40000, maintenancePerHour:500, annualFlightHours:3500},
+  widebody:  {label:"Widebody",  age:6, price:160000000,monthlyRent:1250000, termYears:12, residualRate:45, discountRate:8,  maintenanceMonthly:90000, maintenancePerHour:1100,annualFlightHours:4200},
+  regional:  {label:"Regional",  age:4, price:28000000, monthlyRent:250000, termYears:10, residualRate:40, discountRate:8,  maintenanceMonthly:25000, maintenancePerHour:350, annualFlightHours:2800}
+};
+var ADV_DEFAULTS={financeRate:6,downPaymentRate:20,taxRate:21,depreciationYears:20};
+/* field defs: key,label,unit,min,max,step,sliderMax,format,note,adv */
+var FIELDS=[
+ ["age","Aircraft age at entry","years",0,35,1,20,"int","Context for your residual assumption; age at exit = age + term.",0],
+ ["price","Purchase price","USD",1000000,500000000,500000,null,"usd","Market value of this aircraft today (illustrative in presets).",0],
+ ["monthlyRent","Monthly lease rate","USD/mo",0,3000000,5000,null,"usd","The lessor's quote you are testing.",0],
+ ["termYears","Term","years",1,25,1,20,"int","Lease term = analysis horizon for all scenarios.",0],
+ ["residualRate","Residual value at end of term","% of price",0,90,1,90,"pct","What ownership recovers on sale. The big swing factor.",0],
+ ["discountRate","Cost of capital (discount rate)","%/yr",0,25,0.25,20,"pct","Your hurdle rate for present-valuing future cash.",0],
+ ["financeRate","Finance rate","%/yr",0,25,0.25,15,"pct","Fixed rate on the purchase loan.",1],
+ ["downPaymentRate","Down payment","% of price",0,100,1,60,"pct","Equity paid at delivery in the financed scenario.",1],
+ ["taxRate","Tax rate (simplified shield)","%",0,60,1,50,"pct","Rent, maintenance, depreciation & interest are deductible.",1],
+ ["depreciationYears","Depreciation life","years",1,40,1,30,"int","Straight-line down to residual value.",1],
+ ["maintenanceMonthly","Maintenance reserve","USD/mo",0,500000,1000,null,"usd","Monthly reserve / fixed maintenance assumption.",1],
+ ["maintenancePerHour","Maintenance per flight hour","USD/hr",0,5000,10,null,"usd","Usage-based maintenance rate.",1],
+ ["annualFlightHours","Annual flight hours","hrs/yr",0,6000,50,5000,"int","Utilisation driving hourly maintenance.",1]
+];
+var state={preset:"narrowbody"};
+function fmtUSD(v){ if(!isFinite(v)) return "—"; var s=v<0?"−":""; return s+"$"+Math.abs(Math.round(v)).toLocaleString("en-US"); }
+function fmtShort(v){ if(!isFinite(v)) return "—"; var a=Math.abs(v);
+  if(a>=1e6) return (v<0?"−$":"$")+(a/1e6).toFixed(a>=1e8?0:1)+"M";
+  if(a>=1e3) return (v<0?"−$":"$")+Math.round(a/1e3)+"k"; return fmtUSD(v); }
+function fmtVal(f,v){ return f[7]==="usd"?fmtUSD(v):f[7]==="pct"?(+v)+"%":String(Math.round(v)); }
+
+function buildFields(){
+  FIELDS.forEach(function(f){
+    var wrap=document.createElement("div"); wrap.className="field"; wrap.id="field-"+f[0];
+    var slider = f[6]!==null ? '<input type="range" id="rng-'+f[0]+'" min="'+f[3]+'" max="'+f[6]+'" step="'+f[5]+'" aria-label="'+f[1]+' slider">' : "";
+    wrap.innerHTML='<label for="in-'+f[0]+'">'+f[1]+' <output id="out-'+f[0]+'"></output></label>'+
+      '<input type="number" id="in-'+f[0]+'" min="'+f[3]+'" max="'+f[4]+'" step="'+f[5]+'">'+slider+
+      '<div class="note">'+f[8]+'</div>';
+    document.getElementById(f[9]?"advfields":"fields").appendChild(wrap);
+    var inp=wrap.querySelector("input[type=number]"), rng=wrap.querySelector("input[type=range]");
+    inp.addEventListener("input",function(){ state[f[0]]=parseFloat(inp.value); if(rng) rng.value=inp.value; render(); });
+    if(rng) rng.addEventListener("input",function(){ state[f[0]]=parseFloat(rng.value); inp.value=rng.value; render(); });
+  });
+}
+function syncInputs(){
+  FIELDS.forEach(function(f){
+    document.getElementById("in-"+f[0]).value=state[f[0]];
+    var rng=document.getElementById("rng-"+f[0]); if(rng) rng.value=Math.min(f[6],Math.max(f[3],state[f[0]]));
+  });
+  Object.keys(PRESETS).forEach(function(k){
+    document.getElementById("preset-"+k).setAttribute("aria-pressed", state.preset===k?"true":"false");
+  });
+}
+function applyPreset(key){
+  state=Object.assign({preset:key},PRESETS[key],ADV_DEFAULTS);
+  syncInputs(); render();
+}
+function validate(){
+  var errs=[];
+  FIELDS.forEach(function(f){
+    var v=state[f[0]], ok=isFinite(v)&&v>=f[3]&&v<=f[4];
+    if(f[0]==="termYears"||f[0]==="depreciationYears") ok=ok&&Number.isInteger(v);
+    document.getElementById("field-"+f[0]).classList.toggle("invalid",!ok);
+    if(!ok) errs.push(f[1]+" must be between "+f[3].toLocaleString()+" and "+f[4].toLocaleString()+(f[0]==="termYears"||f[0]==="depreciationYears"?" (whole years)":"")+".");
+  });
+  var box=document.getElementById("errbox");
+  box.textContent=errs.join(" "); box.classList.toggle("show",errs.length>0);
+  return errs.length===0;
+}
+function toModel(){
+  return {price:state.price,monthlyRent:state.monthlyRent,termYears:Math.round(state.termYears),
+    residualRate:state.residualRate/100,discountRate:state.discountRate/100,
+    financeRate:state.financeRate/100,financeYears:Math.round(state.termYears),
+    downPaymentRate:state.downPaymentRate/100,taxRate:state.taxRate/100,
+    depreciationYears:Math.round(state.depreciationYears),
+    maintenanceMonthly:state.maintenanceMonthly,maintenancePerHour:state.maintenancePerHour,
+    annualFlightHours:state.annualFlightHours};
+}
+function updateURL(){
+  try{
+    var p=new URLSearchParams(); p.set("preset",state.preset);
+    FIELDS.forEach(function(f){ p.set(f[0],state[f[0]]); });
+    history.replaceState(null,"","?"+p.toString());
+  }catch(e){}
+}
+function render(){
+  FIELDS.forEach(function(f){ document.getElementById("out-"+f[0]).textContent=isFinite(state[f[0]])?fmtVal(f,state[f[0]]):"—"; });
+  if(!validate()){ document.getElementById("verdict-big").textContent="Fix the highlighted input to see the verdict."; document.getElementById("verdict-detail").textContent=""; return; }
+  updateURL();
+  var a=toModel(), res=calculate(a), be=breakEvenRents(a);
+  var order=[["operating_lease","Operating lease"],["financed_purchase","Financed purchase"],["direct_purchase","Direct purchase"]];
+  var sorted=order.slice().sort(function(x,y){return res[x[0]].npv-res[y[0]].npv;});
+  var win=sorted[0], second=sorted[1], gap=res[second[0]].npv-res[win[0]].npv;
+  var beRef=Math.min(be.financed_purchase,be.direct_purchase);
+  document.getElementById("verdict-big").textContent=win[1]+" wins — "+fmtShort(gap)+" cheaper in present value.";
+  document.getElementById("verdict-detail").textContent=
+    "Over "+a.termYears+" years (aircraft age "+state.age+" → "+(state.age+a.termYears)+"), "+win[1].toLowerCase()+
+    " costs "+fmtUSD(res[win[0]].npv)+" NPV ("+fmtUSD(res[win[0]].eac/12)+"/mo equivalent) vs "+fmtUSD(res[second[0]].npv)+
+    " for "+second[1].toLowerCase()+". Breakeven rent vs the cheaper ownership route is "+fmtUSD(beRef)+"/mo — your quote of "+
+    fmtUSD(state.monthlyRent)+"/mo is "+fmtUSD(Math.abs(beRef-state.monthlyRent))+" "+(state.monthlyRent<=beRef?"below":"above")+
+    " it, which is your negotiating headroom.";
+  /* KPI cards */
+  document.getElementById("kpis").innerHTML=order.map(function(o){
+    var s=res[o[0]], isWin=o[0]===win[0];
+    var extra = o[0]==="operating_lease"
+      ? '<div class="row"><span>Breakeven vs financed buy</span><b>'+fmtUSD(be.financed_purchase)+'/mo</b></div>'+
+        '<div class="row"><span>Breakeven vs cash buy</span><b>'+fmtUSD(be.direct_purchase)+'/mo</b></div>'
+      : '<div class="row"><span>vs lease NPV</span><b>'+(s.npv-res.operating_lease.npv>=0?"+":"−")+fmtShort(Math.abs(s.npv-res.operating_lease.npv)).replace("$","$")+'</b></div>'+
+        '<div class="row"><span>Residual recovered</span><b>'+fmtShort(a.price*a.residualRate)+'</b></div>';
+    return '<article class="kpi'+(isWin?" win":"")+'"><span class="tag">CHEAPEST</span><h3>'+o[1]+'</h3>'+
+      '<div class="npv">'+fmtShort(s.npv)+'</div><div style="color:var(--muted);font-size:12.5px">NPV of cost · '+fmtUSD(s.npv)+'</div>'+
+      '<div class="row"><span>Monthly equivalent</span><b>'+fmtUSD(s.eac/12)+'/mo</b></div>'+
+      '<div class="row"><span>Annual equivalent (EAC)</span><b>'+fmtUSD(s.eac)+'/yr</b></div>'+extra+'</article>';
+  }).join("");
+  drawBars(order,res,win[0]);
+  drawLines(order,res,a.termYears);
+  drawSensitivity(a,order);
+}
+function drawBars(order,res,winKey){
+  var W=720,H=190,padL=150,padR=90,max=Math.max.apply(null,order.map(function(o){return Math.max(0,res[o[0]].npv);}))||1;
+  var colors={operating_lease:"#0e7cc4",financed_purchase:"#f2b33d",direct_purchase:"#5b6b7d"};
+  var rows=order.map(function(o,i){
+    var v=res[o[0]].npv,w=Math.max(2,(W-padL-padR)*Math.max(0,v)/max),y=28+i*54;
+    return '<text x="'+(padL-10)+'" y="'+(y+17)+'" text-anchor="end" font-size="13" font-weight="600" fill="#0b1f35">'+o[1]+'</text>'+
+      '<rect x="'+padL+'" y="'+y+'" width="'+w+'" height="26" rx="6" fill="'+colors[o[0]]+'" opacity="'+(o[0]===winKey?1:0.55)+'"/>'+
+      '<text x="'+(padL+w+8)+'" y="'+(y+17)+'" font-size="13" font-weight="700" fill="#0b1f35">'+fmtShort(v)+'</text>';
+  }).join("");
+  document.getElementById("chart-bars").innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="NPV by scenario">'+rows+'</svg>';
+}
+function drawLines(order,res,years){
+  var W=720,H=240,padL=64,padR=16,padT=14,padB=30;
+  var all=[]; order.forEach(function(o){ res[o[0]].cashflows.forEach(function(r){all.push(r.net_cost);}); });
+  var lo=Math.min.apply(null,all.concat([0])), hi=Math.max.apply(null,all.concat([0]));
+  function X(y){return padL+(W-padL-padR)*y/Math.max(1,years);}
+  function Y(v){return padT+(H-padT-padB)*(hi-v)/((hi-lo)||1);}
+  var colors={operating_lease:"#0e7cc4",financed_purchase:"#d99a16",direct_purchase:"#5b6b7d"};
+  var grid=[hi,0,lo].map(function(v){
+    return '<line x1="'+padL+'" x2="'+(W-padR)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#d7e3ee"/>'+
+      '<text x="'+(padL-8)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="11" fill="#5b6b7d">'+fmtShort(v)+'</text>';
+  }).join("");
+  var lines=order.map(function(o){
+    var pts=res[o[0]].cashflows.map(function(r){return X(r.year).toFixed(1)+","+Y(r.net_cost).toFixed(1);}).join(" ");
+    return '<polyline points="'+pts+'" fill="none" stroke="'+colors[o[0]]+'" stroke-width="2.5" stroke-linejoin="round"/>';
+  }).join("");
+  var legend=order.map(function(o,i){
+    return '<circle cx="'+(padL+i*180)+'" cy="'+(H-8)+'" r="5" fill="'+colors[o[0]]+'"/><text x="'+(padL+i*180+10)+'" y="'+(H-4)+'" font-size="12" fill="#0b1f35">'+o[1]+'</text>';
+  }).join("");
+  var xlab='<text x="'+X(0)+'" y="'+(H-22)+'" font-size="11" fill="#5b6b7d">Year 0</text>'+
+           '<text x="'+X(years)+'" y="'+(H-22)+'" text-anchor="end" font-size="11" fill="#5b6b7d">Year '+years+'</text>';
+  document.getElementById("chart-lines").innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Annual net cash cost by scenario">'+grid+lines+xlab+legend+'</svg>';
+}
+function drawSensitivity(a,order){
+  var base=Math.round(state.residualRate);
+  var levels=[-20,-10,0,10,20].map(function(d){return Math.min(90,Math.max(0,base+d));})
+    .filter(function(v,i,arr){return arr.indexOf(v)===i;});
+  var head='<tr><th>Residual at exit</th>'+order.map(function(o){return '<th>'+o[1]+' NPV</th>';}).join("")+'<th>Cheapest</th></tr>';
+  var body=levels.map(function(lv){
+    var r=calculate(Object.assign({},a,{residualRate:lv/100}));
+    var best=order.slice().sort(function(x,y){return r[x[0]].npv-r[y[0]].npv;})[0];
+    return '<tr><td>'+lv+'%'+(lv===base?' (your assumption)':'')+'</td>'+
+      order.map(function(o){return '<td class="'+(o[0]===best[0]?"win":"")+'">'+fmtShort(r[o[0]].npv)+'</td>';}).join("")+
+      '<td>'+best[1]+'</td></tr>';
+  }).join("");
+  document.getElementById("sens-table").innerHTML=head+body;
+}
+/* init: URL params > sample preset */
+buildFields();
+(function init(){
+  var p=new URLSearchParams(location.search), has=false;
+  state=Object.assign({preset:"narrowbody"},PRESETS.narrowbody,ADV_DEFAULTS);
+  if(p.get("preset")&&PRESETS[p.get("preset")]){ state=Object.assign({preset:p.get("preset")},PRESETS[p.get("preset")],ADV_DEFAULTS); }
+  FIELDS.forEach(function(f){ if(p.has(f[0])){ var v=parseFloat(p.get(f[0])); if(isFinite(v)){ state[f[0]]=v; has=true; } } });
+  syncInputs(); render();
+})();
+Object.keys(PRESETS).forEach(function(k){
+  document.getElementById("preset-"+k).addEventListener("click",function(){ applyPreset(k); });
+});
+document.getElementById("btn-sample").addEventListener("click",function(){ applyPreset("narrowbody"); });
+document.getElementById("btn-reset").addEventListener("click",function(){ applyPreset(state.preset||"narrowbody"); });
+document.getElementById("btn-share").addEventListener("click",function(){
+  updateURL();
+  var msg=document.getElementById("sharemsg");
+  function done(t){ msg.textContent=t; setTimeout(function(){msg.textContent="";},3000); }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(location.href).then(function(){done("Link copied ✓");},function(){done("Copy the URL from the address bar");});
+  }else done("Copy the URL from the address bar");
+});
+}
+</script>
+</body>
+</html>
