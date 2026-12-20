@@ -59,6 +59,11 @@ td.win{color:var(--good);font-weight:800}
 footer{color:var(--muted);font-size:13px;line-height:1.6;margin-top:22px}
 .sharemsg{font-size:13px;color:var(--good);font-weight:700;align-self:center}
 svg text{font-family:inherit}
+html,body{overflow-x:hidden;max-width:100%}
+.grid>*{min-width:0}.card,.verdict,.kpi{min-width:0;overflow-wrap:break-word}
+svg{max-width:100%;height:auto;display:block}
+@media(max-width:640px){.presets{grid-template-columns:1fr}.wrap{padding:0 12px 40px}.card{padding:16px}
+.verdict{position:sticky;top:8px;z-index:5}.kpi .npv{font-size:22px}.field label{flex-wrap:wrap;gap:2px}}
 </style>
 </head>
 <body>
@@ -145,7 +150,8 @@ Breakeven rent solves:  NPV_lease(rent) = NPV_buy
         <h2>Ship log</h2>
         <div class="ship">
           <p><b>v1 — Dec 19, 2026 (Merry Shipmas week).</b> Built and shipped during the event window: three aircraft-class presets, live lease / financed-buy / cash-buy NPV, monthly equivalent cost, breakeven rent, residual sensitivity, shareable URL state, fully offline single file. Formulas ported from a tested Python model (12 unit tests) and re-verified in JS against its example output.</p>
-          <p><b>Next:</b> AI analyst note (v2), maintenance-reserve settlement at lease return, monthly cash-flow timing.</p>
+          <p><b>v2 — Dec 20, 2026 (tester feedback fix).</b> Two testers flagged real issues and both are fixed: the verdict now lists all three NPVs and labels the headline gap as vs the runner-up, and buy cards say “Extra cost vs lease” in plain words instead of a signed delta that didn't reconcile at a glance (@duc-34); mobile layout no longer overflows horizontally and the verdict stays pinned while scrolling (@giganticjoshua).</p>
+          <p><b>Next:</b> AI analyst note, maintenance-reserve settlement at lease return, monthly cash-flow timing.</p>
         </div>
         <h2 style="margin-top:18px">What I learned</h2>
         <p style="line-height:1.65;font-size:14.5px;margin:6px 0 0">The hardest part wasn't the finance — it was honesty about scope. A lease-vs-buy model can absorb endless realism (tax codes, overhaul reserves, return conditions), but a fleet manager's first question is always just: <i>“At what rent does this flip?”</i> Shipping the breakeven, clearly labelled assumptions, and a sensitivity table beats a black box with more inputs. I also learned that porting a tested model and pinning the web version to its example numbers catches sign errors that eyeballing never would.</p>
@@ -333,8 +339,9 @@ function render(){
   document.getElementById("verdict-big").textContent=win[1]+" wins — "+fmtShort(gap)+" cheaper in present value.";
   document.getElementById("verdict-detail").textContent=
     "Over "+a.termYears+" years (aircraft age "+state.age+" → "+(state.age+a.termYears)+"), "+win[1].toLowerCase()+
-    " costs "+fmtUSD(res[win[0]].npv)+" NPV ("+fmtUSD(res[win[0]].eac/12)+"/mo equivalent) vs "+fmtUSD(res[second[0]].npv)+
-    " for "+second[1].toLowerCase()+". Breakeven rent vs the cheaper ownership route is "+fmtUSD(beRef)+"/mo — your quote of "+
+    " costs "+fmtUSD(res[win[0]].npv)+" NPV ("+fmtUSD(res[win[0]].eac/12)+"/mo equivalent). All three NPVs: lease "+
+    fmtUSD(res.operating_lease.npv)+", financed buy "+fmtUSD(res.financed_purchase.npv)+", cash buy "+
+    fmtUSD(res.direct_purchase.npv)+" — the headline gap is vs the runner-up ("+second[1].toLowerCase()+"). Breakeven rent vs the cheaper ownership route is "+fmtUSD(beRef)+"/mo — your quote of "+
     fmtUSD(state.monthlyRent)+"/mo is "+fmtUSD(Math.abs(beRef-state.monthlyRent))+" "+(state.monthlyRent<=beRef?"below":"above")+
     " it, which is your negotiating headroom.";
   /* KPI cards */
@@ -343,7 +350,7 @@ function render(){
     var extra = o[0]==="operating_lease"
       ? '<div class="row"><span>Breakeven vs financed buy</span><b>'+fmtUSD(be.financed_purchase)+'/mo</b></div>'+
         '<div class="row"><span>Breakeven vs cash buy</span><b>'+fmtUSD(be.direct_purchase)+'/mo</b></div>'
-      : '<div class="row"><span>vs lease NPV</span><b>'+(s.npv-res.operating_lease.npv>=0?"+":"−")+fmtShort(Math.abs(s.npv-res.operating_lease.npv)).replace("$","$")+'</b></div>'+
+      : '<div class="row"><span>'+(s.npv>=res.operating_lease.npv?"Extra cost vs lease":"Saving vs lease")+'</span><b>'+fmtShort(Math.abs(s.npv-res.operating_lease.npv))+'</b></div>'+
         '<div class="row"><span>Residual recovered</span><b>'+fmtShort(a.price*a.residualRate)+'</b></div>';
     return '<article class="kpi'+(isWin?" win":"")+'"><span class="tag">CHEAPEST</span><h3>'+o[1]+'</h3>'+
       '<div class="npv">'+fmtShort(s.npv)+'</div><div style="color:var(--muted);font-size:12.5px">NPV of cost · '+fmtUSD(s.npv)+'</div>'+
